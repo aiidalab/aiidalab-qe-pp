@@ -113,6 +113,10 @@ class PpConfigurationSettingsModel(PanelModel, HasInputStructure):
     lsign = tl.Bool(False)
 
     def fetch_data(self):
+        if self.input_structure is None:
+            self.bands_calc_list = []
+            self.nscf_calc_list = []
+            return
         self.bands_calc_list = self.get_available_pwcalcs(self.input_structure, "bands")
         self.nscf_calc_list = self.get_available_pwcalcs(self.input_structure, "nscf")
 
@@ -126,30 +130,36 @@ class PpConfigurationSettingsModel(PanelModel, HasInputStructure):
             self.no_avail_cals = ""
             self.pwcalc_avail_options = calc_list
             self.pwcalc_avail = calc_list[0][1]
-            self.on_pwcalc_avail_change()
+            self.update_pwcalc_data()
             self.pwcalc_avail_displayed = "block"
         else:
             # Disable calculations and clear options if no calculations are available
-            self.no_avail_cals = f"""<div style="line-height: 140%; padding-top: 0px; padding-bottom: 10px; color: red;">
+            self.no_avail_cals = (
+                f"""<div style="line-height: 140%; padding-top: 0px; padding-bottom: 10px; color: red;">
             No {self.pwcalc_type} calculations available for the selected structure. Please change the pw.x calculation type. If there are no calculations available please selected a different structure.
             </div>"""
+                if self.structure_uuid
+                else ""
+            )
 
             self.disable_all_calcs()
             self.pwcalc_avail_options = []
             self.pwcalc_avail = None
             self.pwcalc_avail_displayed = "none"
 
-    def on_input_structure_change(self, _=None):
-        if self.input_structure:
-            self.structure_selected = """<div style="line-height: 140%; padding-top: 0px; padding-bottom: 10px; color: green;">
-            Structure selected PK: {}.
-            </div>""".format(self.input_structure.pk)
+    def update_input_structure(self, _=None):
+        if self.input_structure is None:
+            self.structure_selected = self._get_default("structure_selected")
+            return
+        self.structure_selected = f"""<div style="line-height: 140%; padding-top: 0px; padding-bottom: 10px; color: green;">
+            Structure selected PK: {self.input_structure.pk}.
+            </div>"""
 
-            if self.input_structure.pbc == (True, True, True):
-                self.calc_stm = False
-                self.disable_calc_stm = True
+        if self.input_structure.pbc == (True, True, True):
+            self.calc_stm = False
+            self.disable_calc_stm = True
 
-    def on_pwcalc_avail_change(self, _=None):
+    def update_pwcalc_data(self, _=None):
         if not self.pwcalc_avail:
             return
         calc = orm.load_node(self.pwcalc_avail)
@@ -193,31 +203,31 @@ class PpConfigurationSettingsModel(PanelModel, HasInputStructure):
     def _get_default(self, trait):
         return self._defaults.get(trait, self.traits()[trait].default_value)
 
-    def on_change_calc_charge_dens(self, _=None):
+    def update_charge_dens_visibility(self, _=None):
         if self.calc_charge_dens:
             self.charge_dens_options_displayed = "block"
         else:
             self.charge_dens_options_displayed = "none"
 
-    def on_change_calc_ldos_grid(self, _=None):
+    def update_ldos_grid_visibility(self, _=None):
         if self.calc_ldos_grid:
             self.ldos_options_displayed = "block"
         else:
             self.ldos_options_displayed = "none"
 
-    def on_change_calc_stm(self, _=None):
+    def update_stm_visibility(self, _=None):
         if self.calc_stm:
             self.stm_options_displayed = "block"
         else:
             self.stm_options_displayed = "none"
 
-    def on_change_calc_wfn(self, _=None):
+    def update_wfn_visibility(self, _=None):
         if self.calc_wfn:
             self.wfn_options_displayed = "block"
         else:
             self.wfn_options_displayed = "none"
 
-    def on_change_calc_ildos(self, _=None):
+    def update_ildos_visibility(self, _=None):
         if self.calc_ildos:
             self.ildos_options_displayed = "block"
             if self.current_calc_lsda:
@@ -227,7 +237,7 @@ class PpConfigurationSettingsModel(PanelModel, HasInputStructure):
         else:
             self.ildos_options_displayed = "none"
 
-    def on_change_calc_ildos_stm(self, _=None):
+    def update_ildos_stm_visibility(self, _=None):
         if self.calc_ildos_stm:
             self.ildos_stm_options_displayed = "block"
         else:
@@ -445,9 +455,9 @@ class PpConfigurationSettingsModel(PanelModel, HasInputStructure):
             ]
         ]
         self.lsign = parameters.get("lsign", False)
-        self.on_change_calc_charge_dens()
-        self.on_change_calc_stm()
-        self.on_change_calc_wfn()
-        self.on_change_calc_ildos()
-        self.on_change_calc_ildos_stm()
-        self.on_change_calc_ldos_grid()
+        self.update_charge_dens_visibility()
+        self.update_stm_visibility()
+        self.update_wfn_visibility()
+        self.update_ildos_visibility()
+        self.update_ildos_stm_visibility()
+        self.update_ldos_grid_visibility()
