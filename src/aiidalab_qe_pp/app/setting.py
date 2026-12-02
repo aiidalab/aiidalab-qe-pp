@@ -176,7 +176,7 @@ class PpConfigurationSettingPanel(
             (self.pwcalc_avail.layout, "display"),
         )
         self.pwcalc_avail.observe(
-            self._model.on_pwcalc_avail_change,
+            self._on_pwcalc_avail_change,
             "value",
         )
 
@@ -593,36 +593,39 @@ class PpConfigurationSettingPanel(
         self._initial_view()
 
     def _initial_view(self):
-        self._get_data()
+        self._model.update_input_structure()
+        self._update_structure_dependent_data()
+
+    def _update_structure_dependent_data(self):
+        self._model.fetch_data()
         self._model.update_pwcalc_avail_options()
 
     def _on_input_structure_change(self, _):
         self.refresh(specific="structure")
-        self._model.on_input_structure_change()
-
-    def _get_data(self):
-        self._model.fetch_data()
+        if self.rendered:
+            self._model.update_input_structure()
+            self._update_structure_dependent_data()
 
     def _update_pwcalc_avail_options(self, _):
         self._model.update_pwcalc_avail_options()
 
     def _on_pwcalc_avail_change(self, _):
-        self._model.on_pwcalc_avail_change()
+        self._model.update_pwcalc_data()
 
     def _on_change_calc_charge_dens(self, _):
-        self._model.on_change_calc_charge_dens()
+        self._model.update_charge_dens_visibility()
 
     def _on_change_calc_stm(self, _):
-        self._model.on_change_calc_stm()
+        self._model.update_stm_visibility()
 
     def _on_change_calc_ildos(self, _):
-        self._model.on_change_calc_ildos()
+        self._model.update_ildos_visibility()
 
     def _on_change_calc_wfn(self, _):
-        self._model.on_change_calc_wfn()
+        self._model.update_wfn_visibility()
 
     def _on_change_calc_ldos_grid(self, _):
-        self._model.on_change_calc_ldos_grid()
+        self._model.update_ldos_grid_visibility()
 
     def _on_change_calc_ildos_stm(self, _):
-        self._model.on_change_calc_ildos_stm()
+        self._model.update_ildos_stm_visibility()
