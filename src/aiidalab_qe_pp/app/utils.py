@@ -1,50 +1,17 @@
 def resized_cube_files(folder: str = "parent_folder"):
+    """Return qualitative previews sampled on the original CUBE grid.
+
+    Aim for two samples per angstrom, as in the CP2K cube previews. A stride
+    must divide its axis size so that the retained samples keep their physical
+    coordinates when the viewer spans the unchanged cell. No interpolation or
+    normalization is applied. These previews are not for quantitative analysis;
+    disable cube reduction to retain the full grid in AiiDA.
+    """
     import os
-    from pymatgen.io.common import VolumetricData
-    from skimage.transform import resize
-    from skimage.metrics import structural_similarity as ssim
     import re
 
-    def optimal_scaling_factor(
-        data,
-        min_factor=0.2,
-        max_factor=1.0,
-        tol=0.002,
-        threshold=0.9999,
-    ):
-        """
-        Find smallest scaling factor that preserves SSIM above threshold.
-        Pure binary search version.
-        """
-
-        original_shape = data.shape
-
-        def compute_ssim(factor):
-            new_shape = tuple(max(1, int(dim * factor)) for dim in original_shape)
-
-            resized = resize(data, new_shape, anti_aliasing=True)
-            upsampled = resize(resized, original_shape, anti_aliasing=True)
-
-            return ssim(
-                data,
-                upsampled,
-                data_range=data.max() - data.min(),
-            )
-
-        low, high = min_factor, max_factor
-
-        # Binary search for smallest valid factor
-        while (high - low) > tol:
-            mid = 0.5 * (low + high)
-            print(
-                f"Testing factor {mid:.4f} (SSIM={compute_ssim(mid):.6f})", flush=True
-            )
-            if compute_ssim(mid) >= threshold:
-                high = mid
-            else:
-                low = mid
-
-        return high
+    import numpy as np
+    from pymatgen.io.common import VolumetricData
 
     results = {}
     for filename in os.listdir(folder):
@@ -52,9 +19,23 @@ def resized_cube_files(folder: str = "parent_folder"):
             filepath = os.path.join(folder, filename)
             volumetric_data = VolumetricData.from_cube(filepath)
             data = volumetric_data.data["total"]
-            scaling_factor = optimal_scaling_factor(data)
-            new_shape = tuple(int(dim * scaling_factor) for dim in data.shape)
-            resized_data = resize(data, new_shape, anti_aliasing=True).tolist()
+            spacing = np.linalg.norm(
+                volumetric_data.structure.lattice.matrix, axis=1
+            ) / np.array(data.shape)
+            targets = np.round(1.0 / (2.0 * spacing)).astype(int)
+            strides = [
+                max(
+                    step
+                    for step in range(1, min(max(int(target), 1), size) + 1)
+                    if size % step == 0
+                )
+                for size, target in zip(data.shape, targets)
+            ]
+            resized_data = data[:: strides[0], :: strides[1], :: strides[2]].tolist()
+            print(
+                f"CUBE preview {filename}: {data.shape} -> {np.shape(resized_data)}, strides {strides}",
+                flush=True,
+            )
 
             if "aiida.fileout" == filename:
                 results["aiida_fileout"] = resized_data

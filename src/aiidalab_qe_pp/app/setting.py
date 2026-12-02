@@ -191,7 +191,9 @@ class PpConfigurationSettingPanel(
         self.reduce_cube_files_help = ipw.HTML(
             """<div style="line-height: 140%; padding-top: 0px; padding-bottom: 5px">
             <h5>Reduce CUBE Files:</h5>
-            <p>Enable this option to scale down the resolution of CUBE files. A scaling factor will be automatically determined to generate a reduced file while preserving essential data.</p>
+            <p>Save a reduced grid in AiiDA for qualitative visualization (about 2 points per Å).
+            Preview values are sampled without renormalization and are unsuitable for quantitative analysis. The original CUBE file is available while the calculation's work directory exists.
+            Clear the checkbox to store the full grid in AiiDA.</p>
             </div>"""
         )
         self.reduce_cube_files = ipw.Checkbox(

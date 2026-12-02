@@ -37,7 +37,7 @@ class PpConfigurationSettingsModel(PanelModel, HasInputStructure):
     pwcalc_avail = tl.Int(None, allow_none=True)
     computer = tl.Unicode("")
 
-    reduce_cube_files = tl.Bool(False)
+    reduce_cube_files = tl.Bool(True)
 
     calc_charge_dens = tl.Bool(False)
     calc_spin_dens = tl.Bool(False)
